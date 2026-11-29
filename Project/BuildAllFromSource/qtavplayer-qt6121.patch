@@ -1,0 +1,62 @@
+From 17772ffa972266dee5b157f4f8212c321b054a6b Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?J=C3=A9r=C3=B4me=20Martinez?= <jerome@mediaarea.net>
+Date: Sun, 29 Nov 2026 21:52:06 +0100
+Subject: [PATCH] Fix build with Qt 6.12.1+
+
+Since Qt 6.12.1, QHwVideoBuffer::format() is final and QVideoFrame(std::unique_ptr<QAbstractVideoBuffer>) does not support QHwVideoBuffer anymore. Create the frame with QVideoFramePrivate::createFrame(), available since Qt 6.8, which takes the format explicitly, and remove the now unused format() override.
+---
+ src/QtAVPlayer/qavvideoframe.cpp | 11 +++--------
+ 1 file changed, 3 insertions(+), 8 deletions(-)
+
+diff --git a/qctools-QtAVPlayer/src/QtAVPlayer/qavvideoframe.cpp b/qctools-QtAVPlayer/src/QtAVPlayer/qavvideoframe.cpp
+index 4359b7e..2c18239 100644
+--- a/qctools-QtAVPlayer/src/QtAVPlayer/qavvideoframe.cpp
++++ b/qctools-QtAVPlayer/src/QtAVPlayer/qavvideoframe.cpp
+@@ -19,6 +19,7 @@
+             #include <QtMultimedia/private/qabstractvideobuffer_p.h>
+         #else
+             #include <QtMultimedia/private/qhwvideobuffer_p.h>
++            #include <QtMultimedia/private/qvideoframe_p.h>
+         #endif // #if QT_VERSION < QT_VERSION_CHECK(6, 8, 0)
+         #include <QtMultimedia/private/qvideotexturehelper_p.h>
+     #endif // #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+@@ -241,18 +242,13 @@ class PlanarVideoBuffer : public AbstractVideoBuffer
+ {
+ public:
+     PlanarVideoBuffer(const QAVVideoFrame &frame, QVideoFrameFormat::PixelFormat format
+-        , QVideoFrame::HandleType type = QVideoFrame::NoHandle, QVideoFrameFormat videoFormat = {})
++        , QVideoFrame::HandleType type = QVideoFrame::NoHandle)
+         : AbstractVideoBuffer(type)
+         , m_frame(frame)
+         , m_pixelFormat(format)
+-        , m_videoFormat(videoFormat)
+     {
+     }
+ 
+-#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+-    QVideoFrameFormat format() const override { return m_videoFormat; }
+-#endif
+-
+ #if QT_VERSION < QT_VERSION_CHECK(6, 7, 2)
+     QVideoFrame::MapMode mapMode() const override { return m_mode; }
+     quint64 textureHandle(int plane) const override
+@@ -422,7 +418,6 @@ public:
+ private:
+     QAVVideoFrame m_frame;
+     QVideoFrameFormat::PixelFormat m_pixelFormat = QVideoFrameFormat::Format_Invalid;
+-    QVideoFrameFormat m_videoFormat;
+     QVideoFrame::MapMode m_mode = QVideoFrame::NotMapped;
+     QVariant m_textures;
+ #if QT_VERSION < QT_VERSION_CHECK(6, 4, 0) || QT_VERSION > QT_VERSION_CHECK(6, 10, 0)
+@@ -547,7 +542,7 @@ QAVVideoFrame::operator QVideoFrame() const
+ #if QT_VERSION < QT_VERSION_CHECK(6, 8, 0)
+     return QVideoFrame(new PlanarVideoBuffer(result, format, type), videoFormat);
+ #else
+-    return QVideoFrame(std::make_unique<PlanarVideoBuffer>(result, format, type, videoFormat));
++    return QVideoFramePrivate::createFrame(std::make_unique<PlanarVideoBuffer>(result, format, type), videoFormat);
+ #endif
+ #endif
+ }
+-- 
+2.56.1.windows.1
+

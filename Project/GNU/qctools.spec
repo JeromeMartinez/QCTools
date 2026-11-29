@@ -109,6 +109,7 @@ pushd qctools
     pushd Project/QtCreator
         patch -p1 < ../BuildAllFromSource/qtavplayer-pktinfo.patch
         patch -p1 < ../BuildAllFromSource/qtavplayer-hwframe.patch
+        patch -p1 < ../BuildAllFromSource/qtavplayer-qt6121.patch
         patch -p1 < ../BuildAllFromSource/qtavplayer-ffmpeg-ma.patch
         mkdir build
         pushd build

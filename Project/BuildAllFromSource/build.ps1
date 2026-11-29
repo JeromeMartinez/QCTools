@@ -126,6 +126,7 @@ New-Item -ItemType directory -Name qctools\Project\QtCreator\build
 Push-Location -Path qctools\Project\QtCreator\build
     git -C .. apply "$SCRIPT_DIR\qtavplayer-pktinfo.patch" ; Cmd-Result
     git -C .. apply "$SCRIPT_DIR\qtavplayer-hwframe.patch" ; Cmd-Result
+    git -C .. apply "$SCRIPT_DIR\qtavplayer-qt6121.patch" ; Cmd-Result
     git -C .. apply "$SCRIPT_DIR\qtavplayer-ffmpeg-ma.patch" ; Cmd-Result
     $Env:QWT_ROOT="$INSTALL_DIR/output"
     $Env:FFMPEG="$FFMPEG_DIR"
